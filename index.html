@@ -1724,7 +1724,7 @@
         <span class="ios-sum-right"><span class="ios-sum-pill" id="gasSyncSumPill">未設定</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
       </summary>
       <div class="ios-panel-body">
-        <p>貼上共用 Google 試算表的 <strong>Apps Script 網址</strong>，仲跟儀就能各自用手機同步看到對方的日記、心情、貼紙與標籤（免 OAuth、完全免費；照片留在本機以維持秒開速度）。</p>
+        <p>貼上共用 Google 試算表的 <strong>Apps Script 網址</strong>，仲跟儀就能各自用手機自動同步日記文字、心情、貼紙、標籤<strong>與照片</strong>（免 OAuth、免重登、完全免費；照片會私密備份到你的雲端硬碟資料夾，並快取回各自手機離線秒開）。</p>
         <div class="field" style="margin-bottom:10px">
           <label for="gasSyncUrlInput">Apps Script 網址</label>
           <input type="url" id="gasSyncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
@@ -1740,12 +1740,19 @@
           </span>
           <input type="checkbox" id="gasAutoSyncToggle" checked />
         </label>
+        <label class="toggle-row" for="gasSyncPhotosToggle" style="margin-bottom:10px">
+          <span>
+            <strong>同時自動同步照片（私密存進雲端硬碟）</strong>
+            <small>不需要登入 Google OAuth；照片會壓縮備份並在兩支手機間自動補齊。</small>
+          </span>
+          <input type="checkbox" id="gasSyncPhotosToggle" checked />
+        </label>
         <div class="row">
           <button type="button" class="btn primary small" id="saveGasSyncBtn">儲存設定</button>
           <button type="button" class="btn small" id="gasSyncNowBtn">🔄 立即雙向同步</button>
           <button type="button" class="btn danger small" id="clearGasSyncBtn">清除設定</button>
         </div>
-        <p class="hint" id="gasLastSyncText" style="margin:8px 0 0">尚未同步</p>
+        <p class="hint" id="gasLastSyncText" style="margin:8px 0 0">尚未同步（同步引擎 v3.1）</p>
         <div class="status" id="gasSyncStatus" role="status" aria-live="polite"></div>
       </div>
     </details>
@@ -4703,10 +4710,13 @@
       renderList();
       showToast("✅ 已儲存 " + date + " 的日記！", "ok");
 
-      // Auto push to shared Google Sheet via Apps Script if configured
+      // Auto push to shared Google Sheet & Drive (via Apps Script, zero OAuth) if configured
       var gasCfgSave = (typeof loadGasSyncConfig === "function") ? loadGasSyncConfig() : { url: "" };
       if(gasCfgSave.url && gasCfgSave.autoSync && typeof gasPushEntries === "function"){
         gasPushEntries([newEntry], true);
+        if(gasCfgSave.syncPhotos && newlyAddedPhotos.length && typeof gasUploadPhotosBatch === "function"){
+          gasUploadPhotosBatch(newlyAddedPhotos, true);
+        }
       }
 
       // Auto backup new photos to Google Drive if connected & enabled
@@ -6237,19 +6247,20 @@
     syncThemeColorMeta();
   })();
 
-  /* ==================== GOOGLE APPS SCRIPT DUAL SYNC ==================== */
+  /* ==================== GOOGLE APPS SCRIPT DUAL SYNC (+ PHOTOS) ==================== */
   var GAS_SYNC_KEY = "familyDiaryV2.gasSyncCfg";
   var gasSyncBusy = false;
   var gasLastAutoTs = 0;
 
   function loadGasSyncConfig(){
-    var def = { url: "", token: "", autoSync: true, lastSyncAt: "" };
+    var def = { url: "", token: "", autoSync: true, syncPhotos: true, lastSyncAt: "" };
     try {
       var raw = JSON.parse(localStorage.getItem(GAS_SYNC_KEY) || "null");
       if(raw && typeof raw === "object"){
         def.url = typeof raw.url === "string" ? raw.url.trim() : "";
         def.token = typeof raw.token === "string" ? raw.token.trim() : "";
         def.autoSync = raw.autoSync !== false;
+        def.syncPhotos = raw.syncPhotos !== false;
         def.lastSyncAt = typeof raw.lastSyncAt === "string" ? raw.lastSyncAt : "";
       }
     } catch(e){}
@@ -6272,6 +6283,7 @@
     if($("gasSyncUrlInput") && document.activeElement !== $("gasSyncUrlInput")) $("gasSyncUrlInput").value = cfg.url;
     if($("gasSyncTokenInput") && document.activeElement !== $("gasSyncTokenInput")) $("gasSyncTokenInput").value = cfg.token;
     if($("gasAutoSyncToggle")) $("gasAutoSyncToggle").checked = !!cfg.autoSync;
+    if($("gasSyncPhotosToggle")) $("gasSyncPhotosToggle").checked = !!cfg.syncPhotos;
     if($("gasLastSyncText")){
       $("gasLastSyncText").textContent = cfg.lastSyncAt ? ("上次同步：" + formatGasTime(cfg.lastSyncAt)) : "尚未同步";
     }
@@ -6298,6 +6310,107 @@
     if(raw && typeof raw.deletedAt === "string" && raw.deletedAt) e.deletedAt = raw.deletedAt;
     else e.deletedAt = null;
     return e;
+  }
+
+  function gasBlobToBase64(blob){
+    return new Promise(function(resolve, reject){
+      var reader = new FileReader();
+      reader.onload = function(){
+        var r = String(reader.result || "");
+        var comma = r.indexOf(",");
+        resolve(comma >= 0 ? r.slice(comma + 1) : r);
+      };
+      reader.onerror = function(){ reject(new Error("讀取照片失敗")); };
+      reader.readAsDataURL(blob);
+    });
+  }
+
+  function gasBase64ToBlob(b64, mimeType){
+    var bin = atob(b64);
+    var len = bin.length;
+    var bytes = new Uint8Array(len);
+    for(var i = 0; i < len; i++){
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return new Blob([bytes], { type: mimeType || "image/jpeg" });
+  }
+
+  async function gasUploadOnePhoto(prec){
+    var cfg = loadGasSyncConfig();
+    if(!cfg.url || !prec || !prec.id || !prec.blob) return false;
+    var b64 = await gasBlobToBase64(prec.blob);
+    var res = await fetch(cfg.url, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({
+        action: "uploadPhoto",
+        token: cfg.token || "",
+        photoId: prec.id,
+        entryId: prec.entryId || "",
+        mimeType: prec.mimeType || prec.blob.type || "image/jpeg",
+        width: prec.width || 0,
+        height: prec.height || 0,
+        caption: prec.caption || "",
+        filter: prec.filter || "none",
+        createdAt: prec.createdAt || new Date().toISOString(),
+        base64: b64
+      })
+    });
+    var data = await res.json();
+    if(!data || !data.ok) throw new Error((data && data.error) ? data.error : "照片上傳失敗");
+    prec.driveFileId = data.fileId || prec.driveFileId || "";
+    prec.backedUpAt = new Date().toISOString();
+    await dbPut("photos", prec);
+    registerPhotoRecord(prec);
+    return true;
+  }
+
+  async function gasUploadPhotosBatch(photoRecords, silent){
+    var cfg = loadGasSyncConfig();
+    if(!cfg.url || !cfg.syncPhotos || !photoRecords || !photoRecords.length) return 0;
+    var okCount = 0;
+    for(var i = 0; i < photoRecords.length; i++){
+      try {
+        var ok = await gasUploadOnePhoto(photoRecords[i]);
+        if(ok) okCount++;
+      } catch(err){
+        if(!silent) showStatus($("gasSyncStatus"), "err", "照片上傳失敗：" + (err && err.message ? err.message : err));
+      }
+    }
+    if(okCount > 0 && silent){
+      showToast("📷 已自動同步 " + okCount + " 張照片到雲端！", "ok");
+    }
+    return okCount;
+  }
+
+  async function gasDownloadOnePhoto(photoId){
+    var cfg = loadGasSyncConfig();
+    if(!cfg.url || !photoId) return false;
+    var qUrl = cfg.url + (cfg.url.indexOf("?") >= 0 ? "&" : "?")
+      + "action=getPhoto&photoId=" + encodeURIComponent(photoId)
+      + (cfg.token ? "&token=" + encodeURIComponent(cfg.token) : "");
+    var res = await fetch(qUrl, { method: "GET", cache: "no-store" });
+    var data = await res.json();
+    if(!data || !data.ok || !data.base64) return false;
+    var blob = gasBase64ToBlob(data.base64, data.mimeType || "image/jpeg");
+    var prec = {
+      id: data.photoId || photoId,
+      entryId: data.entryId || "",
+      blob: blob,
+      mimeType: data.mimeType || "image/jpeg",
+      width: Number(data.width) || 0,
+      height: Number(data.height) || 0,
+      size: blob.size || 0,
+      caption: data.caption || "",
+      filter: data.filter || "none",
+      driveFileId: data.fileId || "",
+      driveWebViewLink: "",
+      backedUpAt: new Date().toISOString(),
+      createdAt: data.createdAt || new Date().toISOString()
+    };
+    await dbPut("photos", prec);
+    registerPhotoRecord(prec);
+    return true;
   }
 
   async function gasPushEntries(list, silent){
@@ -6342,7 +6455,7 @@
     gasSyncBusy = true;
     gasLastAutoTs = Date.now();
     renderGasSyncUI();
-    if(!silent) showStatus($("gasSyncStatus"), "", "正在雙向同步中…");
+    if(!silent) showStatus($("gasSyncStatus"), "", "正在雙向同步日記與照片中…");
 
     try {
       var qUrl = cfg.url + (cfg.url.indexOf("?") >= 0 ? "&" : "?") + "action=pull" + (cfg.token ? "&token=" + encodeURIComponent(cfg.token) : "");
@@ -6397,17 +6510,64 @@
       }
 
       entries = Object.keys(localMap).map(function(id){ return localMap[id]; });
+
+      // Photo sync (download missing photos + upload unbacked local photos on manual sync)
+      var photoDown = 0;
+      var photoUp = 0;
+      if(cfg.syncPhotos){
+        var missingIds = [];
+        var seenPid = {};
+        entries.forEach(function(en){
+          if(en.deletedAt || !Array.isArray(en.photoIds)) return;
+          en.photoIds.forEach(function(pid){
+            if(!pid || seenPid[pid]) return;
+            seenPid[pid] = true;
+            if(!photoUrlCache[pid]) missingIds.push(pid);
+          });
+        });
+
+        var photoErrs = [];
+        var downLimit = silent ? 5 : missingIds.length;
+        for(var d = 0; d < Math.min(missingIds.length, downLimit); d++){
+          try {
+            var okD = await gasDownloadOnePhoto(missingIds[d]);
+            if(okD) photoDown++;
+            else photoErrs.push("雲端找不到照片 " + missingIds[d].slice(-6));
+          } catch(e){
+            photoErrs.push("下載錯誤：" + (e && e.message ? e.message : e));
+          }
+        }
+
+        if(!silent){
+          try {
+            var allLocalPhotos = await dbGetAll("photos");
+            var unbacked = allLocalPhotos.filter(function(p){ return p && p.blob && !p.backedUpAt; });
+            if(unbacked.length){
+              photoUp = await gasUploadPhotosBatch(unbacked, true);
+            }
+          } catch(e){}
+        }
+      }
+
       cfg.lastSyncAt = new Date().toISOString();
       saveGasSyncConfig(cfg);
       gasSyncBusy = false;
       renderAll();
 
-      var msg = "同步完成！下載 " + pulledCount + " 筆、上傳 " + toPush.length + " 筆。";
+      var msg = "同步完成！日記下載 " + pulledCount + " 筆、上傳 " + toPush.length + " 筆";
+      if(cfg.syncPhotos){
+        msg += "；照片下載 " + photoDown + " 張（缺 " + missingIds.length + "）、上傳 " + photoUp + " 張";
+      }
+      msg += "。";
+      if(photoErrs && photoErrs.length){
+        msg += " 問題：" + photoErrs.slice(0, 2).join(" / ");
+      }
+
       if(!silent){
-        showStatus($("gasSyncStatus"), "ok", msg);
-        showToast("☁️ " + msg, "ok");
-      } else if(pulledCount > 0){
-        showToast("☁️ 已更新 " + pulledCount + " 筆新日記！", "ok");
+        showStatus($("gasSyncStatus"), (photoErrs && photoErrs.length) ? "err" : "ok", msg);
+        showToast("☁️ " + msg, (photoErrs && photoErrs.length) ? "err" : "ok");
+      } else if(pulledCount > 0 || photoDown > 0){
+        showToast("☁️ 已更新 " + pulledCount + " 筆日記" + (photoDown ? ("、" + photoDown + " 張照片") : "") + "！", "ok");
       }
     } catch(err){
       gasSyncBusy = false;
@@ -6424,6 +6584,7 @@
         var url = ($("gasSyncUrlInput").value || "").trim();
         var token = ($("gasSyncTokenInput").value || "").trim();
         var autoSync = !!$("gasAutoSyncToggle").checked;
+        var syncPhotos = $("gasSyncPhotosToggle") ? !!$("gasSyncPhotosToggle").checked : true;
         if(url && !/^https:\/\/script\.google\.com\//.test(url)){
           showStatus($("gasSyncStatus"), "err", "網址格式不對，請貼上 https://script.google.com/macros/s/.../exec 開頭的部署網址。");
           return;
@@ -6432,6 +6593,7 @@
         cfg.url = url;
         cfg.token = token;
         cfg.autoSync = autoSync;
+        cfg.syncPhotos = syncPhotos;
         saveGasSyncConfig(cfg);
         renderGasSyncUI();
         if(url){
@@ -6446,6 +6608,13 @@
       $("gasAutoSyncToggle").addEventListener("change", function(){
         var cfg = loadGasSyncConfig();
         cfg.autoSync = !!$("gasAutoSyncToggle").checked;
+        saveGasSyncConfig(cfg);
+      });
+    }
+    if($("gasSyncPhotosToggle")){
+      $("gasSyncPhotosToggle").addEventListener("change", function(){
+        var cfg = loadGasSyncConfig();
+        cfg.syncPhotos = !!$("gasSyncPhotosToggle").checked;
         saveGasSyncConfig(cfg);
       });
     }
