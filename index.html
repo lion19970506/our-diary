@@ -1750,9 +1750,10 @@
         <div class="row">
           <button type="button" class="btn primary small" id="saveGasSyncBtn">儲存設定</button>
           <button type="button" class="btn small" id="gasSyncNowBtn">🔄 立即雙向同步</button>
+          <button type="button" class="btn small" id="gasForceUploadPhotosBtn">📤 補傳本機全部照片</button>
           <button type="button" class="btn danger small" id="clearGasSyncBtn">清除設定</button>
         </div>
-        <p class="hint" id="gasLastSyncText" style="margin:8px 0 0">尚未同步（同步引擎 v3.1）</p>
+        <p class="hint" id="gasLastSyncText" style="margin:8px 0 0">尚未同步（同步引擎 v3.2）</p>
         <div class="status" id="gasSyncStatus" role="status" aria-live="polite"></div>
       </div>
     </details>
@@ -6285,7 +6286,7 @@
     if($("gasAutoSyncToggle")) $("gasAutoSyncToggle").checked = !!cfg.autoSync;
     if($("gasSyncPhotosToggle")) $("gasSyncPhotosToggle").checked = !!cfg.syncPhotos;
     if($("gasLastSyncText")){
-      $("gasLastSyncText").textContent = cfg.lastSyncAt ? ("上次同步：" + formatGasTime(cfg.lastSyncAt)) : "尚未同步";
+      $("gasLastSyncText").textContent = (cfg.lastSyncAt ? ("上次同步：" + formatGasTime(cfg.lastSyncAt)) : "尚未同步") + "（同步引擎 v3.2）";
     }
     if($("gasSyncSumPill")){
       if(!cfg.url){
@@ -6365,22 +6366,27 @@
     return true;
   }
 
-  async function gasUploadPhotosBatch(photoRecords, silent){
+  async function gasUploadPhotosBatch(photoRecords, silent, onProgress){
     var cfg = loadGasSyncConfig();
-    if(!cfg.url || !cfg.syncPhotos || !photoRecords || !photoRecords.length) return 0;
+    if(!cfg.url || !photoRecords || !photoRecords.length) return { okCount: 0, errors: [] };
     var okCount = 0;
+    var errors = [];
     for(var i = 0; i < photoRecords.length; i++){
+      if(typeof onProgress === "function") onProgress(i + 1, photoRecords.length);
       try {
         var ok = await gasUploadOnePhoto(photoRecords[i]);
         if(ok) okCount++;
+        else errors.push("照片 " + (i + 1) + " 無效或無 blob");
       } catch(err){
-        if(!silent) showStatus($("gasSyncStatus"), "err", "照片上傳失敗：" + (err && err.message ? err.message : err));
+        errors.push("照片 " + (i + 1) + "：" + (err && err.message ? err.message : err));
       }
     }
     if(okCount > 0 && silent){
       showToast("📷 已自動同步 " + okCount + " 張照片到雲端！", "ok");
+    } else if(errors.length && silent){
+      showToast("照片上傳失敗：" + errors[0], "err");
     }
-    return okCount;
+    return { okCount: okCount, errors: errors };
   }
 
   async function gasDownloadOnePhoto(photoId){
@@ -6543,9 +6549,17 @@
             var allLocalPhotos = await dbGetAll("photos");
             var unbacked = allLocalPhotos.filter(function(p){ return p && p.blob && !p.backedUpAt; });
             if(unbacked.length){
-              photoUp = await gasUploadPhotosBatch(unbacked, true);
+              var upRes = await gasUploadPhotosBatch(unbacked, false, function(idx, total){
+                showStatus($("gasSyncStatus"), "", "正在上傳照片 " + idx + "/" + total + "…");
+              });
+              photoUp = upRes.okCount;
+              if(upRes.errors && upRes.errors.length){
+                photoErrs = photoErrs.concat(upRes.errors);
+              }
             }
-          } catch(e){}
+          } catch(e){
+            photoErrs.push("掃描本機照片失敗：" + (e && e.message ? e.message : e));
+          }
         }
       }
 
@@ -6620,6 +6634,40 @@
     }
     if($("gasSyncNowBtn")){
       $("gasSyncNowBtn").addEventListener("click", function(){ gasSyncNow(false); });
+    }
+    if($("gasForceUploadPhotosBtn")){
+      $("gasForceUploadPhotosBtn").addEventListener("click", async function(){
+        var cfg = loadGasSyncConfig();
+        if(!cfg.url){
+          showStatus($("gasSyncStatus"), "err", "請先貼上 Apps Script 網址並儲存設定。");
+          return;
+        }
+        var btn = $("gasForceUploadPhotosBtn");
+        btn.disabled = true;
+        showStatus($("gasSyncStatus"), "", "正在掃描這支手機本機的所有照片…");
+        try {
+          var allLocal = await dbGetAll("photos");
+          var withBlob = allLocal.filter(function(p){ return p && p.blob; });
+          if(!withBlob.length){
+            showStatus($("gasSyncStatus"), "err", "這支手機本機目前找不到任何照片（共 " + allLocal.length + " 筆紀錄，皆無圖片資料）。");
+            btn.disabled = false;
+            return;
+          }
+          var upRes = await gasUploadPhotosBatch(withBlob, false, function(idx, total){
+            showStatus($("gasSyncStatus"), "", "正在補傳照片 " + idx + "/" + total + "…");
+          });
+          if(upRes.errors && upRes.errors.length){
+            showStatus($("gasSyncStatus"), "err", "補傳完成：成功 " + upRes.okCount + "/" + withBlob.length + " 張。錯誤：" + upRes.errors.slice(0, 2).join(" / "));
+          } else {
+            showStatus($("gasSyncStatus"), "ok", "補傳完成！成功上傳 " + upRes.okCount + "/" + withBlob.length + " 張照片到雲端。");
+            showToast("📤 已補傳 " + upRes.okCount + " 張照片到雲端！", "ok");
+          }
+        } catch(err){
+          showStatus($("gasSyncStatus"), "err", "補傳失敗：" + (err && err.message ? err.message : err));
+        } finally {
+          btn.disabled = false;
+        }
+      });
     }
     if($("clearGasSyncBtn")){
       $("clearGasSyncBtn").addEventListener("click", function(){
