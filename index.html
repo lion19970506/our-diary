@@ -1331,6 +1331,156 @@
   .slim-stats-bar .dot-sep{color:var(--ink-muted)}
   .slim-stats-cta{font-size:.76rem;color:var(--accent-dark);font-weight:700;white-space:nowrap}
   .quick-mood-card{margin-top:8px}
+
+/* Compact Write View layout (Photos -> Highlights -> Collapsible Folds) */
+.write-primary-card{padding:14px 14px 12px;margin-bottom:10px}
+.write-meta-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px dashed var(--line)}
+.write-meta-row input[type="date"]{padding:8px 10px;font-size:14px}
+.write-fold{margin-bottom:8px}
+.write-fold .ios-sum{min-height:44px}
+
+/* Top-right sync status dot */
+.sync-dot-btn{
+  width:32px;height:32px;border-radius:999px;border:1px solid var(--line);
+  background:var(--surface);display:inline-flex;align-items:center;justify-content:center;
+  cursor:pointer;padding:0;box-shadow:0 2px 6px rgba(60,40,30,.06);flex:0 0 auto;
+}
+.sync-dot-btn:active{transform:scale(.94)}
+.sync-dot{width:10px;height:10px;border-radius:999px;background:#bdb4a8;display:block;transition:background .2s ease}
+.sync-dot[data-state="ok"]{background:#34c759;box-shadow:0 0 0 3px rgba(52,199,89,.18)}
+.sync-dot[data-state="warn"]{background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+.sync-dot[data-state="busy"]{background:#3b82f6;animation:syncPulse 1s ease-in-out infinite}
+.sync-dot[data-state="err"]{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.2)}
+@keyframes syncPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.82)}}
+
+/* Click-to-expand avatar picker in Settings */
+.avatar-entry-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.avatar-entry-btn{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;
+  border:1px solid var(--line);background:var(--surface);cursor:pointer;text-align:left;
+  transition:border-color .15s,background .15s;
+}
+.avatar-entry-btn[aria-expanded="true"]{border-color:var(--accent);background:var(--bg-soft)}
+.avatar-entry-img{width:38px;height:38px;border-radius:999px;object-fit:contain;background:var(--bg-soft);flex:0 0 auto}
+.avatar-entry-meta{display:flex;flex-direction:column;min-width:0}
+.avatar-entry-meta strong{font-size:14px;line-height:1.2;color:var(--ink)}
+.avatar-entry-meta small{font-size:11px;color:var(--ink-soft)}
+.avatar-drawer{margin-top:10px;padding:10px;border-radius:14px;border:1px dashed var(--line);background:var(--bg-soft)}
+.avatar-drawer-head{display:flex;align-items:center;justify-content:space-between;font-size:12px;color:var(--ink-soft);margin-bottom:8px}
+
+/* Inline AI button bar under Highlights */
+.inline-ai-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0 4px}
+
+/* Compact single-strip prompt row between Highlights and Date */
+.inline-prompt-strip{
+  margin:10px 0 12px;padding:8px 10px;border-radius:12px;
+  background:var(--bg-soft);border:1px solid var(--line);
+}
+.inline-prompt-head{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.inline-prompt-label{font-size:12px;font-weight:700;color:var(--accent);white-space:nowrap}
+.inline-prompt-q{font-size:12px;color:var(--ink-soft);flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inline-prompt-btns{display:flex;gap:4px;flex:0 0 auto}
+.tpl-mini-btn{
+  border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  border-radius:999px;font-size:11px;padding:3px 8px;cursor:pointer;line-height:1.3;
+}
+.tpl-mini-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.inline-tpl-scroll{
+  display:flex;gap:6px;overflow-x:auto;padding-top:6px;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.inline-tpl-scroll::-webkit-scrollbar{display:none}
+.inline-tpl-scroll .tpl-pill{flex:0 0 auto;font-size:11px;padding:4px 9px}
+
+/* Unified Settings spacing & sizing polish */
+#view-settings{padding-top:4px}
+#view-settings > h2{margin:0 0 4px;font-size:1.15rem}
+#view-settings > p.hint{margin:0 0 14px;font-size:.82rem;line-height:1.45}
+#view-settings details.ios-panel{
+  margin:0 0 10px;
+  border-radius:16px;
+  border:1px solid var(--line);
+  background:var(--surface);
+  overflow:hidden;
+}
+#view-settings details.ios-panel > summary.ios-sum{
+  min-height:54px;
+  padding:12px 16px;
+  gap:10px;
+}
+#view-settings .ios-sum-left{
+  gap:10px;
+  font-size:.94rem;
+  font-weight:600;
+  line-height:1.3;
+}
+#view-settings .ios-sum-ico{
+  width:24px;
+  text-align:center;
+  font-size:1.05rem;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+#view-settings .ios-sum-right{
+  gap:8px;
+}
+#view-settings .ios-sum-pill{
+  font-size:.82rem;
+  line-height:1.2;
+}
+#view-settings .ios-sum-chev{
+  font-size:1.15rem;
+  line-height:1;
+}
+#view-settings .ios-panel-body{
+  padding:12px 16px 16px;
+  border-top:1px solid var(--line);
+  font-size:.88rem;
+  line-height:1.5;
+}
+#view-settings .ios-panel-body > p{
+  margin:0 0 12px;
+  font-size:.84rem;
+  color:var(--ink-soft);
+}
+#view-settings .pref-group{
+  margin:0 0 14px;
+}
+#view-settings .pref-group:last-child{
+  margin-bottom:0;
+}
+#view-settings .pref-label{
+  display:block;
+  font-size:.82rem;
+  font-weight:600;
+  margin-bottom:8px;
+  color:var(--ink-soft);
+}
+#view-settings .ios-panel-body .row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  align-items:center;
+}
+#view-settings .ios-panel-body .btn{
+  min-height:38px;
+  padding:8px 14px;
+  font-size:.84rem;
+}
+#view-settings .ios-panel-body input[type="text"],
+#view-settings .ios-panel-body input[type="url"],
+#view-settings .ios-panel-body input[type="password"]{
+  min-height:42px;
+  padding:9px 12px;
+  font-size:.88rem;
+  border-radius:12px;
+}
+
+/* Solo stretching cat centered above footer tagline */
+.footer-cats{display:flex;justify-content:center;align-items:flex-end;margin:18px 0 4px;padding:0}
+.footer-cats .footer-cat-solo{width:64px;height:auto;max-height:56px;object-fit:contain;display:block}
+footer{margin-top:0}
 </style>
 </head>
 <body>
@@ -1356,11 +1506,12 @@
           <button type="button" class="pal-dot" data-pal="mint" aria-pressed="false" title="薄荷灰綠"></button>
           <button type="button" class="pal-dot" data-pal="lavender" aria-pressed="false" title="薰衣草奶紫"></button>
         </div>
+        <button type="button" class="sync-dot-btn" id="headerSyncDot" title="雙人雲端同步狀態（點擊同步）" aria-label="雙人雲端同步狀態"><span class="sync-dot" data-state="idle"></span></button>
         <button type="button" class="pill-status" id="headerDrivePill" title="前往設定 Google 雲端硬碟照片備份">
           <span class="dot-sm"></span><span id="headerDriveText">本機大容量</span>
         </button>
         <button type="button" class="icon-btn" id="privacyBlurBtn" aria-pressed="false" aria-label="一鍵防偷窺模糊" title="一鍵防偷窺模糊">👁️</button>
-        <button type="button" class="icon-btn" id="fontPickerBtn" aria-label="切換日系可愛字體" title="切換日系可愛字體" style="font-size:.86rem;font-weight:700">Aa</button>
+        <button type="button" class="icon-btn" id="fontPickerBtn" aria-label="點擊切換字體" title="點擊切換字體" style="font-size:.86rem;font-weight:700">Aa</button>
         <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="切換淺色/深色模式" title="切換淺色/深色模式">🌗</button>
       </div>
     </div>
@@ -1522,76 +1673,22 @@
       </div>
     </div>
 
-    <div class="prompt-box" id="promptTemplateBox">
-      <div class="prompt-head">
-        <span class="prompt-title">🌸 今日療癒小提問</span>
-        <div style="display:flex;gap:6px">
-          <button type="button" class="btn small" id="nextPromptBtn">換一題 🔄</button>
-          <button type="button" class="btn small primary" id="usePromptBtn">填入重點 ✍️</button>
-        </div>
-      </div>
-      <p class="prompt-q" id="dailyPromptText"></p>
-      <img class="cat-art prompt-cat" data-cat="cat6" alt="" aria-hidden="true">
-      <div class="tpl-pills" id="lazyTemplates" aria-label="30秒懶人手帳模板">
-        <button type="button" class="tpl-pill" data-tpl="happy">☀️ 今日小確幸</button>
-        <button type="button" class="tpl-pill" data-tpl="food">🍰 美食探店</button>
-        <button type="button" class="tpl-pill" data-tpl="ootd">👗 穿搭 OOTD</button>
-        <button type="button" class="tpl-pill" data-tpl="family">🐾 家庭／毛孩</button>
-        <button type="button" class="tpl-pill" data-tpl="gratitude">🌙 睡前感恩</button>
-      </div>
-    </div>
-
     <form id="diaryForm" novalidate>
-      <div class="form-card">
-        <div class="field">
-          <label for="fDate">日期</label>
-          <input type="date" id="fDate" required>
-        </div>
-
-        <div class="field">
-          <span class="flabel">寫這篇的人</span>
-          <div class="author-pick-row" id="authorPickRow">
-            <button type="button" class="author-pick" data-author="zhong" aria-pressed="true">
-              <img class="u-avatar cat-art" data-cat="cat5" alt=""><span>仲</span>
-            </button>
-            <button type="button" class="author-pick" data-author="yi" aria-pressed="false">
-              <img class="u-avatar cat-art" data-cat="cat6" alt=""><span>儀</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">今日心情貼圖 <span class="sub">（同步貼在月曆與年度像素格）</span></span>
-          <div class="sticker-grid" id="moodStickers"></div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">今日天氣 <span class="sub">（選填）</span></span>
-          <div class="sticker-grid" id="weatherStickers"></div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">生活微追蹤 <span class="sub">（選填，月曆可統計）</span></span>
-          <div class="tracker-pills" id="trackerPills"></div>
-        </div>
-
-        <div class="field">
-          <span class="flabel">和紙膠帶花色 <span class="sub">（貼在日記頂部）</span></span>
-          <div class="tape-picker" id="tapePicker"></div>
-        </div>
-
-        <div class="field">
+      <div class="form-card write-primary-card">
+        <div class="field" style="margin-bottom:14px">
           <div class="field-head">
-            <span class="flabel">生活裝飾貼紙 <span class="sub">（最多 6 個）</span></span>
-            <button type="button" class="btn small" id="openEmojiForCardBtn">😊 更多表情</button>
+            <span class="flabel">📷 照片 <span class="sub">（最多 12 張，自動同步雲端）</span></span>
+            <span class="hint" id="photoCountHint"></span>
           </div>
-          <div class="sticker-grid" id="lifeStickers"></div>
-          <div class="selected-stickers-tray" id="selectedStickersTray" hidden></div>
+          <div class="dropzone" id="photoDropzone" role="button" tabindex="0" aria-label="點擊或拖曳多張照片到此上傳">
+            <strong>📷 點擊選擇多張照片，或直接拖曳到此</strong>
+            <span class="hint">自動壓縮省空間，第一張為封面</span>
+          </div>
+          <input type="file" id="fPhoto" accept="image/*" multiple hidden>
+          <div class="photo-edit-grid" id="photoEditGrid"></div>
         </div>
-      </div>
 
-      <div class="form-card">
-        <div class="field">
+        <div class="field" style="margin-bottom:8px">
           <div class="field-head">
             <label for="fHighlights">重點（原文）<span class="sub">隨手記幾行</span><span class="char-count" id="highlightsCount">0 字</span></label>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -1604,70 +1701,120 @@
           <div class="voice-interim" id="voiceInterim" hidden></div>
         </div>
 
-        <div class="organize">
-          <h3>✨ 把重點整理成日記 ＆ AI 暖心小精靈</h3>
-          <p><strong>本地整理</strong>離線即用、保留原話；<strong>Gemini 整理</strong>自然順句；<strong>暖心小精靈</strong>寫完給一句溫柔鼓勵。</p>
-          <div class="row">
-            <button type="button" class="btn small" id="localOrganizeBtn">本地整理成日記</button>
-            <button type="button" class="btn small" id="geminiOrganizeBtn">用 Gemini 整理</button>
-            <button type="button" class="btn small" id="aiWarmReplyBtn">🧚 暖心小精靈回應</button>
-          </div>
-          <details class="keybox" id="keyBox">
-            <summary>Gemini API 金鑰設定（選填）</summary>
-            <p class="hint" style="margin:4px 0 0">金鑰只會保存在這台裝置的瀏覽器本機儲存空間，不會寫進 HTML 檔案或上傳到 GitHub。</p>
-            <div class="key-row">
-              <input type="password" id="geminiKeyInput" placeholder="貼上 Gemini API 金鑰" autocomplete="off" aria-label="Gemini API 金鑰">
-              <button type="button" class="btn small" id="saveKeyBtn">儲存金鑰</button>
-              <button type="button" class="btn small danger" id="clearKeyBtn">清除</button>
+        <div class="inline-ai-bar" aria-label="一鍵 AI 修正與整理">
+          <button type="button" class="btn small primary" id="geminiOrganizeBtn">✨ 一鍵 AI 修正</button>
+          <button type="button" class="btn small" id="localOrganizeBtn">本地順句</button>
+          <button type="button" class="btn small" id="aiWarmReplyBtn">🧚 暖心一句</button>
+          <button type="button" class="btn ghost small" id="undoOrganizeBtn" hidden>↩️ 復原</button>
+        </div>
+        <div class="status" id="organizeStatus" role="status" aria-live="polite"></div>
+        <div class="ai-reply-box" id="aiWarmPreview" hidden>
+          <span class="ai-tag">🧚 暖心小精靈給你的話</span>
+          <span id="aiWarmPreviewText"></span>
+          <div style="margin-top:6px"><button type="button" class="btn small" id="clearAiReplyBtn">移除回應</button></div>
+        </div>
+
+        <div class="inline-prompt-strip" id="promptTemplateBox" aria-label="沒靈感小提問">
+          <div class="inline-prompt-head">
+            <span class="inline-prompt-label">🌸 沒靈感：</span>
+            <span class="inline-prompt-q" id="dailyPromptText"></span>
+            <div class="inline-prompt-btns">
+              <button type="button" class="tpl-mini-btn" id="nextPromptBtn" title="換一題">🔄</button>
+              <button type="button" class="tpl-mini-btn primary" id="usePromptBtn" title="填入重點">填入</button>
             </div>
-            <p class="hint" id="keyStatus" style="margin:8px 0 0"></p>
-          </details>
-          <div class="status" id="organizeStatus" role="status" aria-live="polite"></div>
-          <div class="ai-reply-box" id="aiWarmPreview" hidden>
-            <span class="ai-tag">🧚 暖心小精靈給你的話</span>
-            <span id="aiWarmPreviewText"></span>
-            <div style="margin-top:6px"><button type="button" class="btn small" id="clearAiReplyBtn">移除回應</button></div>
           </div>
-          <button type="button" class="btn ghost small" id="undoOrganizeBtn" hidden>↩️ 復原整理前的標題與內文</button>
+          <div class="inline-tpl-scroll" id="lazyTemplates" aria-label="30秒懶人模板">
+            <button type="button" class="tpl-pill" data-tpl="happy">☀️ 小確幸</button>
+            <button type="button" class="tpl-pill" data-tpl="food">🍰 美食</button>
+            <button type="button" class="tpl-pill" data-tpl="ootd">👗 穿搭</button>
+            <button type="button" class="tpl-pill" data-tpl="family">🐾 毛孩/家</button>
+            <button type="button" class="tpl-pill" data-tpl="gratitude">🌙 感恩</button>
+          </div>
         </div>
 
-        <div class="field">
-          <label for="fTitle">標題</label>
-          <input type="text" id="fTitle" placeholder="例：第一次自己溜滑梯" maxlength="80">
-        </div>
-
-        <div class="field">
-          <div class="field-head">
-            <label for="fContent">內文<span class="char-count" id="contentCount">0 字</span></label>
-            <button type="button" class="btn small" id="insertEmojiContentBtn">😊 插表情</button>
+        <div class="write-meta-row">
+          <div class="field" style="margin:0;flex:1;min-width:140px">
+            <label for="fDate">日期</label>
+            <input type="date" id="fDate" required>
           </div>
-          <textarea id="fContent" rows="6" placeholder="整理好的內文會出現在這裡，也可以直接書寫。"></textarea>
+          <div class="field" style="margin:0">
+            <span class="flabel">寫這篇的人</span>
+            <div class="author-pick-row" id="authorPickRow">
+              <button type="button" class="author-pick" data-author="zhong" aria-pressed="true">
+                <img class="u-avatar cat-art" data-cat="cat5" alt=""><span>仲</span>
+              </button>
+              <button type="button" class="author-pick" data-author="yi" aria-pressed="false">
+                <img class="u-avatar cat-art" data-cat="cat6" alt=""><span>儀</span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="form-card">
-        <div class="field">
-          <span class="flabel">標籤 <span class="sub">（可複選）</span></span>
-          <div class="pick-chips" id="tagChips"></div>
-          <div class="custom-tag-row">
-            <input type="text" id="customTagInput" placeholder="自訂標籤，例：幼兒園、阿公家" maxlength="20" aria-label="自訂標籤">
-            <button type="button" class="btn small" id="addTagBtn">加入</button>
+      <details class="panel ios-panel write-fold" data-write-fold="content">
+        <summary class="ios-sum">
+          <span class="ios-sum-left"><span class="ios-sum-ico">📝</span><span>標題與完整內文</span></span>
+          <span class="ios-sum-right"><span class="ios-sum-pill">選填</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
+        </summary>
+        <div class="ios-panel-body">
+          <div class="field">
+            <label for="fTitle">標題</label>
+            <input type="text" id="fTitle" placeholder="例：第一次自己溜滑梯" maxlength="80">
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <div class="field-head">
+              <label for="fContent">內文<span class="char-count" id="contentCount">0 字</span></label>
+              <button type="button" class="btn small" id="insertEmojiContentBtn">😊 插表情</button>
+            </div>
+            <textarea id="fContent" rows="5" placeholder="整理好的內文會出現在這裡，也可以直接書寫。"></textarea>
           </div>
         </div>
+      </details>
 
-        <div class="field">
-          <div class="field-head">
-            <span class="flabel">照片 <span class="sub">（最多 12 張，連雲端時自動備份）</span></span>
-            <span class="hint" id="photoCountHint"></span>
+      <details class="panel ios-panel write-fold" data-write-fold="mood">
+        <summary class="ios-sum">
+          <span class="ios-sum-left"><span class="ios-sum-ico">☁️</span><span>天氣、裝飾貼紙與膠帶</span></span>
+          <span class="ios-sum-right"><span class="ios-sum-pill">選填</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
+        </summary>
+        <div class="ios-panel-body">
+          <div class="field">
+            <span class="flabel">今日天氣 <span class="sub">（選填）</span></span>
+            <div class="sticker-grid" id="weatherStickers"></div>
           </div>
-          <div class="dropzone" id="photoDropzone" role="button" tabindex="0" aria-label="點擊或拖曳多張照片到此上傳">
-            <strong>📷 點擊選擇多張照片，或直接拖曳到此</strong>
-            <span class="hint">自動壓縮省空間，第一張為封面</span>
+          <div class="field">
+            <span class="flabel">生活微追蹤 <span class="sub">（選填，月曆可統計）</span></span>
+            <div class="tracker-pills" id="trackerPills"></div>
           </div>
-          <input type="file" id="fPhoto" accept="image/*" multiple hidden>
-          <div class="photo-edit-grid" id="photoEditGrid"></div>
+          <div class="field">
+            <span class="flabel">和紙膠帶花色 <span class="sub">（貼在日記頂部）</span></span>
+            <div class="tape-picker" id="tapePicker"></div>
+          </div>
+          <div class="field" style="margin-bottom:0">
+            <div class="field-head">
+              <span class="flabel">生活裝飾貼紙 <span class="sub">（最多 6 個）</span></span>
+              <button type="button" class="btn small" id="openEmojiForCardBtn">😊 更多表情</button>
+            </div>
+            <div class="sticker-grid" id="lifeStickers"></div>
+            <div class="selected-stickers-tray" id="selectedStickersTray" hidden></div>
+          </div>
         </div>
-      </div>
+      </details>
+
+      <details class="panel ios-panel write-fold" data-write-fold="tags">
+        <summary class="ios-sum">
+          <span class="ios-sum-left"><span class="ios-sum-ico">🏷️</span><span>標籤</span></span>
+          <span class="ios-sum-right"><span class="ios-sum-pill">可複選</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
+        </summary>
+        <div class="ios-panel-body">
+          <div class="field" style="margin-bottom:0">
+            <div class="pick-chips" id="tagChips"></div>
+            <div class="custom-tag-row">
+              <input type="text" id="customTagInput" placeholder="自訂標籤，例：幼兒園、阿公家" maxlength="20" aria-label="自訂標籤">
+              <button type="button" class="btn small" id="addTagBtn">加入</button>
+            </div>
+          </div>
+        </div>
+      </details>
 
       <div class="status" id="formStatus" role="status" aria-live="polite"></div>
       <div class="form-actions">
@@ -1708,12 +1855,29 @@
           </div>
         </div>
         <div class="pref-group">
-          <span class="pref-label">「仲」的頭像</span>
-          <div class="avatar-grid" id="avatarGridZhong"></div>
+          <span class="pref-label">字體</span>
+          <div class="font-grid compact" id="settingsFontGrid" style="grid-template-columns:1fr 1fr;gap:8px"></div>
         </div>
         <div class="pref-group">
-          <span class="pref-label">「儀」的頭像</span>
-          <div class="avatar-grid" id="avatarGridYi"></div>
+          <span class="pref-label">個人頭像（點擊頭像進入更換）</span>
+          <div class="avatar-entry-row">
+            <button type="button" class="avatar-entry-btn" id="avatarToggleZhong" aria-expanded="false" aria-controls="avatarDrawerZhong">
+              <img class="avatar-entry-img cat-art" id="avatarPreviewZhong" alt="">
+              <span class="avatar-entry-meta"><strong>仲</strong><small>點此更換 ›</small></span>
+            </button>
+            <button type="button" class="avatar-entry-btn" id="avatarToggleYi" aria-expanded="false" aria-controls="avatarDrawerYi">
+              <img class="avatar-entry-img cat-art" id="avatarPreviewYi" alt="">
+              <span class="avatar-entry-meta"><strong>儀</strong><small>點此更換 ›</small></span>
+            </button>
+          </div>
+          <div class="avatar-drawer" id="avatarDrawerZhong" hidden>
+            <div class="avatar-drawer-head"><span>選擇「仲」的頭像</span><button type="button" class="btn ghost small" id="closeAvatarZhong">完成</button></div>
+            <div class="avatar-grid" id="avatarGridZhong"></div>
+          </div>
+          <div class="avatar-drawer" id="avatarDrawerYi" hidden>
+            <div class="avatar-drawer-head"><span>選擇「儀」的頭像</span><button type="button" class="btn ghost small" id="closeAvatarYi">完成</button></div>
+            <div class="avatar-grid" id="avatarGridYi"></div>
+          </div>
         </div>
       </div>
     </details>
@@ -1758,104 +1922,6 @@
       </div>
     </details>
 
-    <details class="panel ios-panel" data-panel-id="ios">
-      <summary class="ios-sum">
-        <span class="ios-sum-left"><span class="ios-sum-ico">📱</span><span>iPhone / iOS 設定</span></span>
-        <span class="ios-sum-right"><span class="ios-sum-pill" id="iosModePill">檢測中</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
-      </summary>
-      <div class="ios-panel-body">
-        <p id="iosModeDesc">可將此網頁加入 iPhone 主畫面，當成獨立全螢幕 App 使用。</p>
-        <div class="ios-spec-row">
-          <span>安全區適配（動態島／底部橫條）</span>
-          <span class="ios-spec-val">✓ 已啟用</span>
-        </div>
-        <div class="ios-spec-row">
-          <span>輸入框防自動放大（16px）</span>
-          <span class="ios-spec-val">✓ 已啟用</span>
-        </div>
-        <div class="ios-spec-row">
-          <span>本機資料永久保存保護</span>
-          <span class="ios-spec-val" id="iosPersistState">檢查中</span>
-        </div>
-        <div class="row" style="margin-top:10px">
-          <button type="button" class="btn primary small" id="requestPersistBtn">🛡️ 啟用儲存保護</button>
-        </div>
-        <ol class="guide-steps" style="margin-top:10px">
-          <li>在 <strong>Safari</strong> 開啟網址，點選下方 <strong>分享</strong> 按鈕。</li>
-          <li>往下滑選擇 <strong>「加入主畫面」</strong>，即可全螢幕開啟。</li>
-          <li>使用語音輸入時，請於 iOS 彈窗允許<strong>麥克風權限</strong>。</li>
-        </ol>
-      </div>
-    </details>
-
-    <details class="panel ios-panel" data-panel-id="drive">
-      <summary class="ios-sum">
-        <span class="ios-sum-left"><span class="ios-sum-ico">☁️</span><span>Google 雲端備份</span></span>
-        <span class="ios-sum-right"><span class="ios-sum-pill" id="driveSumPill">未連結</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
-      </summary>
-      <div class="ios-panel-body">
-        <p>連結後，只會將你新增的日記照片自動上傳備份到你雲端硬碟的專屬資料夾（日記文字仍保留在本機，使用最小安全權限 <code>drive.file</code>，完全不讀取你其他私人檔案）。</p>
-        <div class="env-box" id="driveEnvBox"></div>
-
-        <div class="field" style="margin-bottom:12px">
-          <label for="driveClientIdInput">Google OAuth Client ID <span class="sub">（只需設定一次，存在本機瀏覽器）</span></label>
-          <div class="key-row" style="margin-top:4px">
-            <input type="text" id="driveClientIdInput" placeholder="例：1234567890-xxxx.apps.googleusercontent.com" autocomplete="off">
-            <button type="button" class="btn small" id="saveDriveCfgBtn">儲存設定</button>
-          </div>
-        </div>
-
-        <div class="field" style="margin-bottom:10px">
-          <label for="driveFolderInput">雲端硬碟相簿資料夾名稱</label>
-          <input type="text" id="driveFolderInput" value="家庭小日記照片" maxlength="40">
-        </div>
-
-        <label class="toggle-row">
-          <span><strong>儲存日記時自動將新照片備份到 Google 雲端硬碟</strong><br><span class="hint">若目前未登入或離線，照片會先安全存本機，之後可一鍵補傳。</span></span>
-          <input type="checkbox" id="driveAutoToggle" checked>
-        </label>
-
-        <div class="row" style="margin-top:12px">
-          <button type="button" class="btn drive" id="driveConnectBtn">🔗 登入並連結 Google 雲端硬碟</button>
-          <button type="button" class="btn" id="driveSyncPendingBtn">⬆️ 補傳未備份照片（<span id="pendingPhotosCount">0</span> 張）</button>
-          <button type="button" class="btn danger" id="driveDisconnectBtn" hidden>中斷雲端連線</button>
-        </div>
-
-        <div id="driveProgressWrap" hidden>
-          <div class="progress-wrap"><div class="progress-bar" id="driveProgressBar"></div></div>
-          <p class="hint" id="driveProgressText" style="margin:0"></p>
-        </div>
-        <div class="status" id="driveStatus" role="status" aria-live="polite"></div>
-
-        <details class="keybox" style="margin-top:12px">
-          <summary>📘 如何免費取得 Google OAuth Client ID？（5 步驟教學）</summary>
-          <ol class="guide-steps">
-            <li>把這個 HTML 檔放到任何 <strong>HTTPS 網址</strong>（例如免費的 GitHub Pages / Cloudflare Pages），或本機測試用 <code>http://localhost:8080</code>（Google 登入不允許 <code>file://</code> 本機雙擊網址）。</li>
-            <li>前往 <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">Google Cloud Console</a> 建立新專案（例如 <code>FamilyDiary</code>）。</li>
-            <li>在左側「API 和服務 → 程式庫」搜尋並啟用 <strong>Google Drive API</strong>。</li>
-            <li>在「OAuth 同意畫面」選擇「外部」，將自己的 Gmail 加入「測試使用者」（個人與家人使用不需送審，最多可加 100 位測試使用者）。</li>
-            <li>在「憑證 → 建立憑證 → OAuth 用戶端 ID」選擇「網頁應用程式」，把你的網址加入「已授權的 JavaScript 來源」，複製產生的 <strong>用戶端 ID</strong> 貼到上方儲存即可！</li>
-          </ol>
-        </details>
-      </div>
-    </details>
-
-    <details class="panel ios-panel" data-panel-id="gcal">
-      <summary class="ios-sum">
-        <span class="ios-sum-left"><span class="ios-sum-ico">📅</span><span>Google 日曆行程</span></span>
-        <span class="ios-sum-right"><span class="ios-sum-pill" id="gcalSumPill">未連結</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
-      </summary>
-      <div class="ios-panel-body">
-        <p>共用上方 Google 雲端備份的 <strong>OAuth Client ID</strong>，僅使用唯讀權限 <code>calendar.events.readonly</code>。連結後，寫日記時點一下「📅 行程」就能自動帶入當天的行程標題。</p>
-        <div class="row" style="margin-top:8px">
-          <button type="button" class="btn drive small" id="gcalConnectBtn">🔗 連結 Google 日曆</button>
-          <button type="button" class="btn danger small" id="gcalDisconnectBtn" hidden>中斷日曆連線</button>
-        </div>
-        <p class="hint" style="margin:10px 0 0">記得在同一個 Google Cloud Console 專案的「程式庫」免費啟用 <strong>Google Calendar API</strong>，並於 HTTPS 網址或 localhost 開啟。</p>
-        <div class="status" id="gcalStatus" role="status" aria-live="polite"></div>
-      </div>
-    </details>
-
     <details class="panel ios-panel" data-panel-id="storage">
       <summary class="ios-sum">
         <span class="ios-sum-left"><span class="ios-sum-ico">💾</span><span>本機空間與匯出</span></span>
@@ -1884,36 +1950,30 @@
       </div>
     </details>
 
-    <details class="panel ios-panel" data-panel-id="font">
-      <summary class="ios-sum">
-        <span class="ios-sum-left"><span class="ios-sum-ico">🔤</span><span>日系可愛字體</span></span>
-        <span class="ios-sum-right"><span class="ios-sum-pill" id="fontSumPill">圓潤溫柔</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
-      </summary>
-      <div class="ios-panel-body">
-        <p>點選即可即時更換整本手帳與拍立得圖卡的字體（預設為圓潤溫柔的 <strong>Zen Maru Gothic</strong>）。</p>
-        <div class="font-grid" id="settingsFontGrid"></div>
-      </div>
-    </details>
-
     <details class="panel ios-panel" data-panel-id="gemini">
       <summary class="ios-sum">
-        <span class="ios-sum-left"><span class="ios-sum-ico">✨</span><span>Gemini 整理金鑰</span></span>
+        <span class="ios-sum-left"><span class="ios-sum-ico">✨</span><span>Gemini API 金鑰</span></span>
         <span class="ios-sum-right"><span class="ios-sum-pill" id="keySumPill">未設定</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
       </summary>
       <div class="ios-panel-body">
-        <p id="settingsKeyStatus">尚未設定金鑰。</p>
-        <div class="row">
-          <button type="button" class="btn" id="gotoKeyBtn">去設定金鑰</button>
-          <button type="button" class="btn danger" id="settingsClearKeyBtn">清除金鑰</button>
+        <p id="settingsKeyStatus">金鑰只保存在這支手機的瀏覽器本機，不會上傳到 GitHub（免填也能用「本地順句」）。</p>
+        <div class="field" style="margin-bottom:10px">
+          <label for="geminiKeyInput">API 金鑰</label>
+          <input type="password" id="geminiKeyInput" placeholder="貼上 Gemini API 金鑰" autocomplete="off" aria-label="Gemini API 金鑰">
         </div>
+        <div class="row">
+          <button type="button" class="btn primary small" id="saveKeyBtn">儲存金鑰</button>
+          <button type="button" class="btn danger small" id="clearKeyBtn">清除金鑰</button>
+        </div>
+        <p class="hint" id="keyStatus" style="margin:8px 0 0"></p>
       </div>
     </details>
 
     <div class="status" id="settingsStatus" role="status" aria-live="polite"></div>
   </section>
 
-  <div class="footer-cats" aria-hidden="true"><img class="cat-art" data-cat="cat3" alt=""><img class="cat-art" data-cat="cat10" alt=""></div>
-  <footer>自在手帳 · 像貓咪一樣做自己 · IndexedDB 離線大容量儲存</footer>
+  <div class="footer-cats" aria-hidden="true"><img class="cat-art footer-cat-solo" data-cat="cat10" alt=""></div>
+  <footer>自在手帳 · 像貓咪一樣做自己</footer>
 </div>
 
 <!-- 確認對話框 -->
@@ -2613,6 +2673,12 @@
         });
       });
     });
+    if($("avatarPreviewZhong") && CAT_ASSETS[userPrefs.avatars.zhong]){
+      $("avatarPreviewZhong").src = CAT_ASSETS[userPrefs.avatars.zhong];
+    }
+    if($("avatarPreviewYi") && CAT_ASSETS[userPrefs.avatars.yi]){
+      $("avatarPreviewYi").src = CAT_ASSETS[userPrefs.avatars.yi];
+    }
     if($("personaSumPill")){
       var palShort = { cream: "奶茶", sakura: "櫻粉", mint: "薄荷", lavender: "奶紫" };
       var uLabel = userPrefs.defaultUser === "all" ? "我們" : (USER_PROFILES[userPrefs.defaultUser] ? USER_PROFILES[userPrefs.defaultUser].name : "我們");
@@ -2855,7 +2921,7 @@
     try { localStorage.setItem(FONT_KEY, key); } catch(e){}
     if($("fontSumPill")){
       var foundF = FONT_DEFS.find(function(d){ return d.key === key; });
-      $("fontSumPill").textContent = key === "zenmaru" ? "圓潤溫柔" : (foundF ? foundF.label.replace(/^\d+\.\s*/, "").replace(/（預設）/, "").split(" ")[0] : key);
+      if($("fontSumPill")) $("fontSumPill").textContent = key === "zenmaru" ? "圓潤溫柔" : (foundF ? foundF.label.replace(/^\d+\.\s*/, "").replace(/（預設）/, "").split(" ")[0] : key);
     }
     renderFontGrids();
   }
@@ -2865,8 +2931,15 @@
   }
   if($("fontPickerBtn")){
     $("fontPickerBtn").addEventListener("click", function(){
-      renderFontGrids();
-      $("fontModalBack").classList.add("show");
+      var cur = getActiveFontKey();
+      var idx = 0;
+      for(var i = 0; i < FONT_DEFS.length; i++){
+        if(FONT_DEFS[i].key === cur){ idx = i; break; }
+      }
+      var next = FONT_DEFS[(idx + 1) % FONT_DEFS.length];
+      applyFont(next.key);
+      if(typeof renderFontGrids === "function") renderFontGrids();
+      showToast("🔤 已切換字體：" + (next.label.replace(/^\d+\.\s*/, "").replace(/（.*?）/g, "")), "ok");
     });
   }
   if($("closeFontModalBtn")) $("closeFontModalBtn").addEventListener("click", closeFontModal);
@@ -4025,6 +4098,7 @@
   checkDraftBanner();
 
   function renderMoodStickersPicker(){
+    if(!$("moodStickers")) return;
     $("moodStickers").innerHTML = MOOD_DEFS.map(function(m){
       return '<button type="button" class="stk-btn" data-mood="' + esc(m.key)
         + '" aria-pressed="' + (selectedMood === m.key) + '">' + m.svg + '<span>' + esc(m.key) + '</span></button>';
@@ -4836,11 +4910,12 @@
     renderKeyStatus();
   }
   $("clearKeyBtn").addEventListener("click", function(){ clearGeminiKey(); showStatus($("organizeStatus"), "info", "金鑰已清除。"); });
-  $("settingsClearKeyBtn").addEventListener("click", function(){ clearGeminiKey(); showToast("Gemini 金鑰已清除"); });
-  $("gotoKeyBtn").addEventListener("click", function(){
-    switchView("write");
-    $("keyBox").open = true;
-    $("geminiKeyInput").focus();
+  if($("settingsClearKeyBtn")) $("settingsClearKeyBtn").addEventListener("click", function(){ clearGeminiKey(); showToast("Gemini 金鑰已清除"); });
+  if($("gotoKeyBtn")) $("gotoKeyBtn").addEventListener("click", function(){
+    switchView("settings");
+    var gp = document.querySelector('details[data-panel-id="gemini"]');
+    if(gp) gp.open = true;
+    if($("geminiKeyInput")) $("geminiKeyInput").focus();
   });
 
   function callGeminiEndpoint(url, key, payload){
@@ -4869,9 +4944,12 @@
     }
     var key = getGeminiKey() || $("geminiKeyInput").value.trim();
     if(!key){
-      $("keyBox").open = true;
-      showStatus($("organizeStatus"), "err", "尚未填入 Gemini 金鑰。可貼在下方儲存，或先用左邊的「本地整理」。");
-      $("geminiKeyInput").focus();
+      showStatus($("organizeStatus"), "err", "尚未設定 Gemini 金鑰，已為你跳轉到「設定 → Gemini API 金鑰」（也可先點「本地順句」）。");
+      showToast("請先在設定裡填入 Gemini API 金鑰", "err");
+      switchView("settings");
+      var gp = document.querySelector('details[data-panel-id="gemini"]');
+      if(gp) gp.open = true;
+      if($("geminiKeyInput")) setTimeout(function(){ $("geminiKeyInput").focus(); }, 180);
       return;
     }
     var btn = $("geminiOrganizeBtn");
@@ -5578,6 +5656,7 @@
   }
 
   function renderDriveUI(){
+    if(!$("driveClientIdInput")) return;
     var cfg = loadDriveConfig();
     $("driveClientIdInput").value = cfg.clientId;
     $("driveFolderInput").value = cfg.folderName;
@@ -5756,7 +5835,7 @@
     }
   }
 
-  $("saveDriveCfgBtn").addEventListener("click", function(){
+  if($("saveDriveCfgBtn")) $("saveDriveCfgBtn").addEventListener("click", function(){
     var cfg = loadDriveConfig();
     var newFolder = $("driveFolderInput").value.trim() || "家庭小日記照片";
     if(newFolder !== cfg.folderName) cfg.folderId = "";
@@ -5767,12 +5846,12 @@
     renderDriveUI();
     showStatus($("driveStatus"), "ok", "已儲存 Google 雲端硬碟設定。");
   });
-  $("driveAutoToggle").addEventListener("change", function(){
+  if($("driveAutoToggle")) $("driveAutoToggle").addEventListener("change", function(){
     var cfg = loadDriveConfig();
     cfg.autoBackup = $("driveAutoToggle").checked;
     saveDriveConfig(cfg);
   });
-  $("driveConnectBtn").addEventListener("click", async function(){
+  if($("driveConnectBtn")) $("driveConnectBtn").addEventListener("click", async function(){
     var cfg = loadDriveConfig();
     cfg.clientId = $("driveClientIdInput").value.trim();
     cfg.folderName = $("driveFolderInput").value.trim() || "家庭小日記照片";
@@ -5788,7 +5867,7 @@
       showStatus($("driveStatus"), "err", "連結失敗：" + (err && err.message ? err.message : err));
     }
   });
-  $("driveDisconnectBtn").addEventListener("click", function(){
+  if($("driveDisconnectBtn")) $("driveDisconnectBtn").addEventListener("click", function(){
     if(driveAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2){
       try { window.google.accounts.oauth2.revoke(driveAccessToken); } catch(e){}
     }
@@ -5797,7 +5876,7 @@
     renderDriveUI();
     showStatus($("driveStatus"), "info", "已中斷此次雲端硬碟連線（已備份的照片仍安全保存在你的雲端硬碟）。");
   });
-  $("driveSyncPendingBtn").addEventListener("click", async function(){
+  if($("driveSyncPendingBtn")) $("driveSyncPendingBtn").addEventListener("click", async function(){
     var pendingIds = Object.keys(photoMetaMap).filter(function(pid){ return !photoMetaMap[pid].driveFileId; });
     if(!pendingIds.length){
       showStatus($("driveStatus"), "ok", "太棒了！本機所有照片都已經備份到 Google 雲端硬碟了。");
@@ -5837,6 +5916,7 @@
   var calTokenExpiresAt = 0;
 
   function renderGcalUI(){
+    if(!$("gcalConnectBtn") && !$("gcalSumPill")) return;
     var connected = !!calAccessToken && Date.now() < calTokenExpiresAt;
     if($("gcalSumPill")){
       $("gcalSumPill").textContent = connected ? "已連結" : "未連結";
@@ -5920,7 +6000,7 @@
   }
 
   if($("gcalConnectBtn")){
-    $("gcalConnectBtn").addEventListener("click", async function(){
+    if($("gcalConnectBtn")) $("gcalConnectBtn").addEventListener("click", async function(){
       try {
         showStatus($("gcalStatus"), "info", "正在開啟 Google 日曆授權視窗…");
         await requestCalendarAccessToken(true);
@@ -5932,7 +6012,7 @@
     });
   }
   if($("gcalDisconnectBtn")){
-    $("gcalDisconnectBtn").addEventListener("click", function(){
+    if($("gcalDisconnectBtn")) $("gcalDisconnectBtn").addEventListener("click", function(){
       if(calAccessToken && window.google && window.google.accounts && window.google.accounts.oauth2){
         try { window.google.accounts.oauth2.revoke(calAccessToken); } catch(e){}
       }
@@ -6204,11 +6284,11 @@
 
     var isStandalone = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || !!window.navigator.standalone;
     if($("iosModePill")){
-      $("iosModePill").textContent = isStandalone ? "主畫面 App" : "瀏覽器";
-      $("iosModePill").className = "ios-sum-pill" + (isStandalone ? " ok" : "");
+      if($("iosModePill")) $("iosModePill").textContent = isStandalone ? "主畫面 App" : "瀏覽器";
+      if($("iosModePill")) $("iosModePill").className = "ios-sum-pill" + (isStandalone ? " ok" : "");
     }
     if($("iosModeDesc")){
-      $("iosModeDesc").textContent = isStandalone
+      if($("iosModeDesc")) $("iosModeDesc").textContent = isStandalone
         ? "✅ 目前已從主畫面全螢幕模式開啟，享受最佳 iOS 手感！"
         : "目前為瀏覽器分頁模式，建議加入 iPhone 主畫面獲得全螢幕體驗。";
     }
@@ -6287,6 +6367,27 @@
     if($("gasSyncPhotosToggle")) $("gasSyncPhotosToggle").checked = !!cfg.syncPhotos;
     if($("gasLastSyncText")){
       $("gasLastSyncText").textContent = (cfg.lastSyncAt ? ("上次同步：" + formatGasTime(cfg.lastSyncAt)) : "尚未同步") + "（同步引擎 v3.2）";
+    }
+    var dotState = "idle";
+    var dotTitle = "尚未設定雙人雲端同步（點擊前往設定）";
+    if(!cfg.url){
+      dotState = "idle";
+      dotTitle = "尚未設定雙人雲端同步（點擊前往設定）";
+    } else if(gasSyncBusy){
+      dotState = "busy";
+      dotTitle = "正在雙向同步中…";
+    } else if(cfg.lastSyncAt){
+      dotState = "ok";
+      dotTitle = "已同步 " + formatGasTime(cfg.lastSyncAt) + "（點擊立即同步）";
+    } else {
+      dotState = "warn";
+      dotTitle = "待首次同步（點擊立即同步）";
+    }
+    var hDotBtn = $("headerSyncDot");
+    if(hDotBtn){
+      hDotBtn.title = dotTitle;
+      var hDot = hDotBtn.querySelector(".sync-dot");
+      if(hDot) hDot.setAttribute("data-state", dotState);
     }
     if($("gasSyncSumPill")){
       if(!cfg.url){
@@ -6589,6 +6690,8 @@
       var em = err && err.message ? err.message : String(err);
       if(!silent) showStatus($("gasSyncStatus"), "err", "同步失敗：" + em);
       if($("gasSyncSumPill")) $("gasSyncSumPill").textContent = "同步失敗";
+      var errDot = $("headerSyncDot") ? $("headerSyncDot").querySelector(".sync-dot") : null;
+      if(errDot){ errDot.setAttribute("data-state", "err"); $("headerSyncDot").title = "同步失敗：" + em + "（點擊重試）"; }
     }
   }
 
@@ -6634,6 +6737,18 @@
     }
     if($("gasSyncNowBtn")){
       $("gasSyncNowBtn").addEventListener("click", function(){ gasSyncNow(false); });
+    }
+    if($("headerSyncDot")){
+      $("headerSyncDot").addEventListener("click", function(){
+        var cfg = loadGasSyncConfig();
+        if(!cfg.url){
+          switchView("settings");
+          var p = document.querySelector('details[data-panel-id="gassync"]');
+          if(p) p.open = true;
+          return;
+        }
+        gasSyncNow(false);
+      });
     }
     if($("gasForceUploadPhotosBtn")){
       $("gasForceUploadPhotosBtn").addEventListener("click", async function(){
@@ -6683,6 +6798,28 @@
       var cfg = loadGasSyncConfig();
       if(cfg.url && cfg.autoSync && Date.now() - gasLastAutoTs > 30000){
         gasSyncNow(true);
+      }
+    });
+  })();
+
+  (function bindAvatarDrawers(){
+    [["Zhong", "Yi"], ["Yi", "Zhong"]].forEach(function(pair){
+      var me = pair[0], other = pair[1];
+      var tog = $("avatarToggle" + me), dr = $("avatarDrawer" + me), cls = $("closeAvatar" + me);
+      var odr = $("avatarDrawer" + other), otog = $("avatarToggle" + other);
+      if(tog && dr){
+        tog.addEventListener("click", function(){
+          var willOpen = dr.hidden;
+          dr.hidden = !willOpen;
+          tog.setAttribute("aria-expanded", willOpen ? "true" : "false");
+          if(willOpen && odr){ odr.hidden = true; if(otog) otog.setAttribute("aria-expanded", "false"); }
+        });
+      }
+      if(cls && dr && tog){
+        cls.addEventListener("click", function(){
+          dr.hidden = true;
+          tog.setAttribute("aria-expanded", "false");
+        });
       }
     });
   })();
