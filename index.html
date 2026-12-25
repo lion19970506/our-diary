@@ -1718,6 +1718,38 @@
       </div>
     </details>
 
+    <details class="panel ios-panel" data-panel-id="gassync">
+      <summary class="ios-sum">
+        <span class="ios-sum-left"><span class="ios-sum-ico">🤝</span><span>雙人雲端同步</span></span>
+        <span class="ios-sum-right"><span class="ios-sum-pill" id="gasSyncSumPill">未設定</span><span class="ios-sum-chev" aria-hidden="true">›</span></span>
+      </summary>
+      <div class="ios-panel-body">
+        <p>貼上共用 Google 試算表的 <strong>Apps Script 網址</strong>，仲跟儀就能各自用手機同步看到對方的日記、心情、貼紙與標籤（免 OAuth、完全免費；照片留在本機以維持秒開速度）。</p>
+        <div class="field" style="margin-bottom:10px">
+          <label for="gasSyncUrlInput">Apps Script 網址</label>
+          <input type="url" id="gasSyncUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" spellcheck="false" />
+        </div>
+        <div class="field" style="margin-bottom:10px">
+          <label for="gasSyncTokenInput">共用暗號 <span class="hint">（選填，需與腳本 SYNC_TOKEN 一致）</span></label>
+          <input type="text" id="gasSyncTokenInput" placeholder="例：zhongyi2026（留空則不檢查）" autocomplete="off" spellcheck="false" />
+        </div>
+        <label class="toggle-row" for="gasAutoSyncToggle" style="margin-bottom:10px">
+          <span>
+            <strong>開啟 App、儲存或刪除時自動雙向同步</strong>
+            <small>離線時會先存本機，連上網路後按「立即雙向同步」即可補齊。</small>
+          </span>
+          <input type="checkbox" id="gasAutoSyncToggle" checked />
+        </label>
+        <div class="row">
+          <button type="button" class="btn primary small" id="saveGasSyncBtn">儲存設定</button>
+          <button type="button" class="btn small" id="gasSyncNowBtn">🔄 立即雙向同步</button>
+          <button type="button" class="btn danger small" id="clearGasSyncBtn">清除設定</button>
+        </div>
+        <p class="hint" id="gasLastSyncText" style="margin:8px 0 0">尚未同步</p>
+        <div class="status" id="gasSyncStatus" role="status" aria-live="polite"></div>
+      </div>
+    </details>
+
     <details class="panel ios-panel" data-panel-id="ios">
       <summary class="ios-sum">
         <span class="ios-sum-left"><span class="ios-sum-ico">📱</span><span>iPhone / iOS 設定</span></span>
@@ -2693,7 +2725,7 @@
   }
 
   function sortedEntries(){
-    return entries.slice().sort(function(a, b){
+    return entries.filter(function(x){ return !x.deletedAt; }).sort(function(a, b){
       if(a.date !== b.date) return a.date < b.date ? 1 : -1;
       return String(b.createdAt) < String(a.createdAt) ? -1 : 1;
     });
@@ -3169,10 +3201,23 @@
               await dbDelete("photos", pids[i]);
               revokePhotoUrl(pids[i]);
             }
-            await dbDelete("entries", id);
-            entries = entries.filter(function(x){ return x.id !== id; });
-            renderAll();
-            showToast("已刪除日記", "ok");
+            var gasCfgDel = (typeof loadGasSyncConfig === "function") ? loadGasSyncConfig() : { url: "" };
+            if(gasCfgDel.url){
+              var delNow = new Date().toISOString();
+              var tomb = Object.assign({}, target, { photoIds: [], updatedAt: delNow, deletedAt: delNow });
+              await dbPut("entries", tomb);
+              entries = entries.map(function(x){ return x.id === id ? tomb : x; });
+              renderAll();
+              showToast("已刪除日記，同步中…", "ok");
+              if(gasCfgDel.autoSync && typeof gasPushEntries === "function"){
+                gasPushEntries([tomb], true);
+              }
+            } else {
+              await dbDelete("entries", id);
+              entries = entries.filter(function(x){ return x.id !== id; });
+              renderAll();
+              showToast("已刪除日記", "ok");
+            }
           });
       });
     });
@@ -4658,6 +4703,12 @@
       renderList();
       showToast("✅ 已儲存 " + date + " 的日記！", "ok");
 
+      // Auto push to shared Google Sheet via Apps Script if configured
+      var gasCfgSave = (typeof loadGasSyncConfig === "function") ? loadGasSyncConfig() : { url: "" };
+      if(gasCfgSave.url && gasCfgSave.autoSync && typeof gasPushEntries === "function"){
+        gasPushEntries([newEntry], true);
+      }
+
       // Auto backup new photos to Google Drive if connected & enabled
       var cfg = loadDriveConfig();
       if(cfg.autoBackup && driveAccessToken && newlyAddedPhotos.length){
@@ -6124,6 +6175,7 @@
     renderKeyStatus();
     renderDriveUI();
     renderGcalUI();
+    if(typeof renderGasSyncUI === "function") renderGasSyncUI();
   }
 
   (function initIosSettingsPanels(){
@@ -6185,6 +6237,239 @@
     syncThemeColorMeta();
   })();
 
+  /* ==================== GOOGLE APPS SCRIPT DUAL SYNC ==================== */
+  var GAS_SYNC_KEY = "familyDiaryV2.gasSyncCfg";
+  var gasSyncBusy = false;
+  var gasLastAutoTs = 0;
+
+  function loadGasSyncConfig(){
+    var def = { url: "", token: "", autoSync: true, lastSyncAt: "" };
+    try {
+      var raw = JSON.parse(localStorage.getItem(GAS_SYNC_KEY) || "null");
+      if(raw && typeof raw === "object"){
+        def.url = typeof raw.url === "string" ? raw.url.trim() : "";
+        def.token = typeof raw.token === "string" ? raw.token.trim() : "";
+        def.autoSync = raw.autoSync !== false;
+        def.lastSyncAt = typeof raw.lastSyncAt === "string" ? raw.lastSyncAt : "";
+      }
+    } catch(e){}
+    return def;
+  }
+
+  function saveGasSyncConfig(cfg){
+    try { localStorage.setItem(GAS_SYNC_KEY, JSON.stringify(cfg)); } catch(e){}
+  }
+
+  function formatGasTime(iso){
+    if(!iso) return "尚未同步";
+    var d = new Date(iso);
+    if(isNaN(d.getTime())) return "尚未同步";
+    return pad(d.getMonth() + 1) + "/" + pad(d.getDate()) + " " + pad(d.getHours()) + ":" + pad(d.getMinutes());
+  }
+
+  function renderGasSyncUI(){
+    var cfg = loadGasSyncConfig();
+    if($("gasSyncUrlInput") && document.activeElement !== $("gasSyncUrlInput")) $("gasSyncUrlInput").value = cfg.url;
+    if($("gasSyncTokenInput") && document.activeElement !== $("gasSyncTokenInput")) $("gasSyncTokenInput").value = cfg.token;
+    if($("gasAutoSyncToggle")) $("gasAutoSyncToggle").checked = !!cfg.autoSync;
+    if($("gasLastSyncText")){
+      $("gasLastSyncText").textContent = cfg.lastSyncAt ? ("上次同步：" + formatGasTime(cfg.lastSyncAt)) : "尚未同步";
+    }
+    if($("gasSyncSumPill")){
+      if(!cfg.url){
+        $("gasSyncSumPill").textContent = "未設定";
+      } else if(gasSyncBusy){
+        $("gasSyncSumPill").textContent = "同步中…";
+      } else if(cfg.lastSyncAt){
+        var dt = new Date(cfg.lastSyncAt);
+        $("gasSyncSumPill").textContent = isNaN(dt.getTime()) ? "已設定" : ("已同步 " + pad(dt.getHours()) + ":" + pad(dt.getMinutes()));
+      } else {
+        $("gasSyncSumPill").textContent = "待同步";
+      }
+    }
+    if($("gasSyncNowBtn")) $("gasSyncNowBtn").disabled = !cfg.url || gasSyncBusy;
+  }
+
+  function normalizeSyncEntry(raw){
+    var e = sanitizeEntryRecord(raw);
+    if(!e) return null;
+    e.userId = normalizeUserId(e.userId);
+    if(!e.updatedAt) e.updatedAt = e.createdAt || new Date().toISOString();
+    if(raw && typeof raw.deletedAt === "string" && raw.deletedAt) e.deletedAt = raw.deletedAt;
+    else e.deletedAt = null;
+    return e;
+  }
+
+  async function gasPushEntries(list, silent){
+    var cfg = loadGasSyncConfig();
+    if(!cfg.url || !list || !list.length) return;
+    try {
+      var res = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          action: "push",
+          token: cfg.token || "",
+          entries: list
+        })
+      });
+      var data = await res.json();
+      if(!data || !data.ok) throw new Error((data && data.error) ? data.error : "上傳失敗");
+      cfg.lastSyncAt = new Date().toISOString();
+      saveGasSyncConfig(cfg);
+      renderGasSyncUI();
+      if(!silent) showToast("☁️ 已上傳 " + list.length + " 筆到共用雲端", "ok");
+    } catch(err){
+      if(!silent){
+        showStatus($("gasSyncStatus"), "err", "上傳失敗：" + (err && err.message ? err.message : err));
+      } else {
+        showToast("雲端同步暫時失敗（已安全存本機）", "err");
+      }
+    }
+  }
+
+  async function gasSyncNow(silent){
+    var cfg = loadGasSyncConfig();
+    if(!cfg.url){
+      if(!silent) showStatus($("gasSyncStatus"), "err", "請先貼上 Apps Script 網址並儲存設定。");
+      return;
+    }
+    if(gasSyncBusy) return;
+    if(!navigator.onLine){
+      if(!silent) showStatus($("gasSyncStatus"), "err", "目前離線，連線後再試。");
+      return;
+    }
+    gasSyncBusy = true;
+    gasLastAutoTs = Date.now();
+    renderGasSyncUI();
+    if(!silent) showStatus($("gasSyncStatus"), "", "正在雙向同步中…");
+
+    try {
+      var qUrl = cfg.url + (cfg.url.indexOf("?") >= 0 ? "&" : "?") + "action=pull" + (cfg.token ? "&token=" + encodeURIComponent(cfg.token) : "");
+      var res = await fetch(qUrl, { method: "GET", cache: "no-store" });
+      var data = await res.json();
+      if(!data || !data.ok) throw new Error((data && data.error) ? data.error : "讀取雲端資料失敗");
+
+      var remoteList = Array.isArray(data.entries) ? data.entries : [];
+      var localMap = {};
+      entries.forEach(function(e){ localMap[e.id] = e; });
+
+      var remoteMap = {};
+      var pulledCount = 0;
+      var toUpdateLocal = [];
+      for(var i = 0; i < remoteList.length; i++){
+        var re = normalizeSyncEntry(remoteList[i]);
+        if(!re) continue;
+        remoteMap[re.id] = re;
+        var le = localMap[re.id];
+        if(!le || String(re.updatedAt) > String(le.updatedAt)){
+          toUpdateLocal.push(re);
+          localMap[re.id] = re;
+          pulledCount++;
+        }
+      }
+
+      for(var j = 0; j < toUpdateLocal.length; j++){
+        await dbPut("entries", toUpdateLocal[j]);
+      }
+
+      var toPush = [];
+      Object.keys(localMap).forEach(function(id){
+        var le = localMap[id];
+        var re = remoteMap[id];
+        if(!re || String(le.updatedAt) > String(re.updatedAt)){
+          toPush.push(le);
+        }
+      });
+
+      if(toPush.length){
+        var pushRes = await fetch(cfg.url, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "push",
+            token: cfg.token || "",
+            entries: toPush
+          })
+        });
+        var pushData = await pushRes.json();
+        if(!pushData || !pushData.ok) throw new Error((pushData && pushData.error) ? pushData.error : "上傳雲端失敗");
+      }
+
+      entries = Object.keys(localMap).map(function(id){ return localMap[id]; });
+      cfg.lastSyncAt = new Date().toISOString();
+      saveGasSyncConfig(cfg);
+      gasSyncBusy = false;
+      renderAll();
+
+      var msg = "同步完成！下載 " + pulledCount + " 筆、上傳 " + toPush.length + " 筆。";
+      if(!silent){
+        showStatus($("gasSyncStatus"), "ok", msg);
+        showToast("☁️ " + msg, "ok");
+      } else if(pulledCount > 0){
+        showToast("☁️ 已更新 " + pulledCount + " 筆新日記！", "ok");
+      }
+    } catch(err){
+      gasSyncBusy = false;
+      renderGasSyncUI();
+      var em = err && err.message ? err.message : String(err);
+      if(!silent) showStatus($("gasSyncStatus"), "err", "同步失敗：" + em);
+      if($("gasSyncSumPill")) $("gasSyncSumPill").textContent = "同步失敗";
+    }
+  }
+
+  (function bindGasSyncEvents(){
+    if($("saveGasSyncBtn")){
+      $("saveGasSyncBtn").addEventListener("click", function(){
+        var url = ($("gasSyncUrlInput").value || "").trim();
+        var token = ($("gasSyncTokenInput").value || "").trim();
+        var autoSync = !!$("gasAutoSyncToggle").checked;
+        if(url && !/^https:\/\/script\.google\.com\//.test(url)){
+          showStatus($("gasSyncStatus"), "err", "網址格式不對，請貼上 https://script.google.com/macros/s/.../exec 開頭的部署網址。");
+          return;
+        }
+        var cfg = loadGasSyncConfig();
+        cfg.url = url;
+        cfg.token = token;
+        cfg.autoSync = autoSync;
+        saveGasSyncConfig(cfg);
+        renderGasSyncUI();
+        if(url){
+          showStatus($("gasSyncStatus"), "ok", "已儲存設定！正在嘗試首次雙向同步…");
+          gasSyncNow(false);
+        } else {
+          showStatus($("gasSyncStatus"), "ok", "已清除同步網址。");
+        }
+      });
+    }
+    if($("gasAutoSyncToggle")){
+      $("gasAutoSyncToggle").addEventListener("change", function(){
+        var cfg = loadGasSyncConfig();
+        cfg.autoSync = !!$("gasAutoSyncToggle").checked;
+        saveGasSyncConfig(cfg);
+      });
+    }
+    if($("gasSyncNowBtn")){
+      $("gasSyncNowBtn").addEventListener("click", function(){ gasSyncNow(false); });
+    }
+    if($("clearGasSyncBtn")){
+      $("clearGasSyncBtn").addEventListener("click", function(){
+        try { localStorage.removeItem(GAS_SYNC_KEY); } catch(e){}
+        if($("gasSyncUrlInput")) $("gasSyncUrlInput").value = "";
+        if($("gasSyncTokenInput")) $("gasSyncTokenInput").value = "";
+        renderGasSyncUI();
+        showStatus($("gasSyncStatus"), "ok", "已清除雙人同步設定（本機日記不會被刪除）。");
+      });
+    }
+    document.addEventListener("visibilitychange", function(){
+      if(document.visibilityState !== "visible") return;
+      var cfg = loadGasSyncConfig();
+      if(cfg.url && cfg.autoSync && Date.now() - gasLastAutoTs > 30000){
+        gasSyncNow(true);
+      }
+    });
+  })();
+
   hydrateCatSlots();
   syncUserAvatarImgs();
   if(userPrefs.palettes[activeUser]) applyPalette(userPrefs.palettes[activeUser]);
@@ -6192,6 +6477,10 @@
     resetForm(todayStr());
     renderAll();
     updateStorageSummary();
+    var initGasCfg = loadGasSyncConfig();
+    if(initGasCfg.url && initGasCfg.autoSync){
+      setTimeout(function(){ gasSyncNow(true); }, 600);
+    }
   }).catch(function(err){
     showToast("初始化儲存空間失敗：" + (err && err.message ? err.message : err), "err");
   });
