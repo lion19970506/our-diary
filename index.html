@@ -4918,12 +4918,18 @@ footer{margin-top:0}
     if($("geminiKeyInput")) $("geminiKeyInput").focus();
   });
 
-  function callGeminiEndpoint(url, key, payload){
-    return fetch(url, {
+  function callGeminiEndpoint(url, key, payload, timeoutMs){
+    var ms = timeoutMs || 15000;
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ ctrl.abort(); }, ms) : null;
+    var opts = {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": key },
       body: JSON.stringify(payload)
-    }).then(function(res){
+    };
+    if(ctrl) opts.signal = ctrl.signal;
+    return fetch(url, opts).then(function(res){
+      if(timer) clearTimeout(timer);
       return res.json().catch(function(){ return null; }).then(function(data){
         if(!res.ok){
           var err = new Error((data && data.error && data.error.message) || ("HTTP " + res.status));
@@ -4932,6 +4938,14 @@ footer{margin-top:0}
         }
         return data;
       });
+    }).catch(function(err){
+      if(timer) clearTimeout(timer);
+      if(err && err.name === "AbortError"){
+        var te = new Error("連線逾時（超過 " + Math.round(ms / 1000) + " 秒），請確認網路或改用「本地順句」。");
+        te.status = 408;
+        throw te;
+      }
+      throw err;
     });
   }
 
@@ -4977,10 +4991,12 @@ footer{margin-top:0}
     var studioUrl = "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
     var vertexUrl = "https://aiplatform.googleapis.com/v1beta1/publishers/google/models/gemini-2.5-flash:generateContent";
 
-    callGeminiEndpoint(studioUrl, key, payload).catch(function(err){
-      // Support AQ.-prefixed Vertex AI Express Mode keys automatically if Studio rejects with 401/403
-      if(/^AQ\./.test(key) && (err.status === 401 || err.status === 403)){
-        return callGeminiEndpoint(vertexUrl, key, payload);
+    var isAqKey = /^AQ\./.test(key);
+    var firstUrl = isAqKey ? vertexUrl : studioUrl;
+    var secondUrl = isAqKey ? studioUrl : vertexUrl;
+    callGeminiEndpoint(firstUrl, key, payload, 15000).catch(function(err){
+      if(isAqKey && (err.status === 400 || err.status === 401 || err.status === 403 || err.status === 404)){
+        return callGeminiEndpoint(secondUrl, key, payload, 15000);
       }
       throw err;
     }).then(function(data){
@@ -4995,7 +5011,7 @@ footer{margin-top:0}
       showStatus($("organizeStatus"), "err", "Gemini 整理失敗：" + (err && err.message ? err.message : err) + "\n（若是在 App 內建預覽中，網路連線可能受限；建議下載後用 Safari / Chrome 開啟，或先用左邊「本地整理成日記」。）");
     }).then(function(){
       btn.disabled = false;
-      btn.textContent = "用 Gemini 整理";
+      btn.textContent = "✨ 一鍵 AI 修正";
     });
   });
 
